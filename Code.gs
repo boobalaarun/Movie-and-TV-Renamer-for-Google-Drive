@@ -3218,6 +3218,19 @@ function lookupTmdbTvWithVariants_(title, year) {
 // unrelated shows can share a year), it has to also look similar. When no
 // year was parsed from the filename, behavior is completely unchanged
 // from before.
+// Added 2026-12-05: among several textually-plausible candidates, pick the one
+// whose title is EXACTLY the parsed title (case/punctuation-insensitive) - but
+// only when exactly one is. Word-overlap scoring alone can't separate
+// "House of the Dragon" from the spin-off "Enter the House of the Dragon"
+// (0.80 overlap, both 2022), so a perfectly clear filename kept landing in
+// review. Two genuine exact-title hits (two shows both called "Paradise") are
+// still a real ambiguity and still go to review.
+function singleExactTitle_(strong, title, nameField) {
+  var norm = normalizeTitle_(title);
+  var exact = strong.filter(function (x) { return normalizeTitle_(x.r[nameField]) === norm; });
+  return exact.length === 1 ? exact[0] : null;
+}
+
 function lookupTmdbTvSingle_(title, year) {
   var key = requireProp_('TMDB_API_KEY');
   var url = 'https://api.themoviedb.org/3/search/tv?api_key=' + encodeURIComponent(key)
@@ -3244,6 +3257,8 @@ function lookupTmdbTvSingle_(title, year) {
       return { matched: true, confident: true, candidates: [enrichTmdbTv_(strongY[0].r)] };
     }
     if (strongY.length > 1) {
+      var exactY = singleExactTitle_(strongY, title, 'name');
+      if (exactY) return { matched: true, confident: true, candidates: [enrichTmdbTv_(exactY.r)] };
       // Genuinely 2+ textually-plausible same-year candidates — real
       // ambiguity, not search noise. Stays a review case, same as before.
       return { matched: false, confident: false, candidates: strongY.map(function (x) { return toTvCandidate_(x.r); }).slice(0, 5) };
@@ -3263,6 +3278,8 @@ function lookupTmdbTvSingle_(title, year) {
     return { matched: true, confident: true, candidates: [enrichTmdbTv_(strong[0].r)] };
   }
   if (strong.length > 1) {
+    var exactT = singleExactTitle_(strong, title, 'name');
+    if (exactT) return { matched: true, confident: true, candidates: [enrichTmdbTv_(exactT.r)] };
     return { matched: false, confident: false, candidates: strong.map(function (x) { return toTvCandidate_(x.r); }).slice(0, 5) };
   }
   var best = scored.slice().sort(function (a, b) { return b.score - a.score; })[0];
@@ -4134,6 +4151,8 @@ function lookupTmdbSingle_(title, year) {
       return { matched: true, confident: true, candidates: [enrichTmdb_(strong[0].r)] };
     }
     if (strong.length > 1) {
+      var exactM = singleExactTitle_(strong, title, 'title');
+      if (exactM) return { matched: true, confident: true, candidates: [enrichTmdb_(exactM.r)] };
       // Genuinely 2+ textually-plausible same-year candidates — real
       // ambiguity (e.g. two unrelated movies both actually titled
       // "Paradise" the same year), not search noise. This is the case that

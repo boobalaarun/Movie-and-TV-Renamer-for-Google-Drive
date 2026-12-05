@@ -526,6 +526,12 @@ Telegram bot handle both movies and TV automatically.
 - Same-titled series from different years (e.g. two unrelated shows both
   called "Mahabharat") are told apart using the year in the filename, when
   present, same idea as movie year-disambiguation.
+- **Exact-title tiebreak (2026-12-05):** when several same-year candidates
+  look plausible but exactly one has a title identical to the filename's
+  (ignoring case and punctuation), that one is picked automatically — e.g.
+  "House of the Dragon" no longer lands in review next to the spin-off
+  "Enter the House of the Dragon". Two shows with the same exact title are
+  still sent to review. Applies to movies and TV.
 
 If you process TV without ever setting `RENAMER_TV_DONE_FOLDER_ID`, nothing
 breaks for your movies — the property is only read the moment a TV episode
